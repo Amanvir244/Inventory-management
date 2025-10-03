@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Billing Details</title>
+    <style>
+        body { font-family: Arial; background: #f4f4f9; margin: 0; padding: 0; }
+        .container {
+            background: linear-gradient(to right,#fde2e2,#dffff7);
+            padding: 30px; border-radius: 12px; border:2px solid black;
+            width:70%; margin:50px auto;
+        }
+        h2{text-align:center; margin-bottom:30px;}
+        .form-group{margin-bottom:20px;}
+        label{font-weight:bold; display:block; margin-bottom:8px;}
+        input,select{width:100%;padding:10px;border-radius:6px;border:1px solid #999;}
+        button{background:#2b1e6e;color:white;padding:10px 25px;border:none;border-radius:6px;cursor:pointer;}
+        button:hover{background:#4433aa;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Billing Details</h2>
+    <form method="POST" action="">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Item:</label>
+            <select name="item" id="item" onchange="fetchItemDetails()" required>
+                <option value="">--Select Item--</option>
+                {% for item in inventory_items %}
+                <option value="{{ item.id }}" data-cost="{{ item.cost_price }}" data-gst="{{ item.gst }}">
+                    {{ item.item }} (Stock: {{ item.quantity_in_stock }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity:</label>
+            <input type="number" id="quantity" name="weight_quantity" value="1" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+            <label>Date of Bill:</label>
+            <input type="date" name="date_of_bill" value="{% now 'Y-m-d' %}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Selling Price %:</label>
+            <select id="markup" name="selling_price_percent" onchange="calculateSellingPrice()" required>
+                <option value="8">8%</option>
+                <option value="9">9%</option>
+                <option value="10">10%</option>
+                <option value="11">11%</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Cost Price:</label>
+            <input type="number" id="cost_price" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Selling Price:</label>
+            <input type="number" id="selling_price" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>GST %:</label>
+            <input type="number" id="gst" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Total Amount:</label>
+            <input type="number" id="total_amount" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Taxable Value:</label>
+            <input type="number" id="taxable_value" readonly>
+        </div>
+
+        <input type="hidden" name="cost_price" id="cost_price_hidden">
+        <input type="hidden" name="selling_price" id="selling_price_hidden">
+        <input type="hidden" name="gst" id="gst_hidden">
+        <input type="hidden" name="total_amount" id="total_amount_hidden">
+        <input type="hidden" name="taxable_value" id="taxable_value_hidden">
+
+        <div style="text-align:right;">
+            <button type="submit">Generate Bill</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function fetchItemDetails(){
+    const select = document.getElementById('item');
+    const option = select.options[select.selectedIndex];
+    if(!option.value) return;
+    const cost = parseFloat(option.dataset.cost || 0);
+    const gst = parseFloat(option.dataset.gst || 0);
+    document.getElementById('cost_price').value = cost.toFixed(2);
+    document.getElementById('gst').value = gst.toFixed(2);
+    document.getElementById('cost_price_hidden').value = cost.toFixed(2);
+    document.getElementById('gst_hidden').value = gst.toFixed(2);
+    calculateSellingPrice();
+}
+
+function calculateSellingPrice(){
+    const cost = parseFloat(document.getElementById('cost_price').value) || 0;
+    const markup = parseFloat(document.getElementById('markup').value) || 0;
+    const selling = cost + (cost*markup/100);
+    document.getElementById('selling_price').value = selling.toFixed(2);
+    document.getElementById('selling_price_hidden').value = selling.toFixed(2);
+    calculateTotal();
+}
+
+function calculateTotal(){
+    const selling = parseFloat(document.getElementById('selling_price').value) || 0;
+    const qty = parseFloat(document.getElementById('quantity').value) || 0;
+    const gst = parseFloat(document.getElementById('gst').value) || 0;
+    const total = selling * qty;
+    const taxable = gst ? total / (1 + gst/100) : total;
+    document.getElementById('total_amount').value = total.toFixed(2);
+    document.getElementById('taxable_value').value = taxable.toFixed(2);
+    document.getElementById('total_amount_hidden').value = total.toFixed(2);
+    document.getElementById('taxable_value_hidden').value = taxable.toFixed(2);
+}
+
+document.getElementById('quantity').addEventListener('input', calculateTotal);
+document.getElementById('markup').addEventListener('change', calculateSellingPrice);
+window.onload = fetchItemDetails;
+</script>
+</body>
+</html>
