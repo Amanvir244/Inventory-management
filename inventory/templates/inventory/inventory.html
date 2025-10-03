@@ -75,7 +75,7 @@
   <div class="container">
     <h1>Inventory Management</h1>
 
-    <!-- Add Inventory Form -->
+ 
     <form method="POST" action="">
       {% csrf_token %}
       <div class="form-grid">
@@ -92,7 +92,7 @@
       </div>
     </form>
 
-    <!-- Inventory Table -->
+
     <table>
       <thead>
         <tr>
@@ -183,7 +183,7 @@
               const row = document.querySelector(`tr[data-id='${itemId}']`);
               row.remove();
 
-              // Renumber remaining rows
+        
               const rows = document.querySelectorAll("tbody tr");
               rows.forEach((tr, index) => {
                   const firstCell = tr.querySelector("td:first-child");
